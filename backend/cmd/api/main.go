@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Saurabh-1785/chainlens/backend/internal/api"
+	"github.com/Saurabh-1785/chainlens/backend/internal/chain"
 	"github.com/Saurabh-1785/chainlens/backend/internal/config"
 	"github.com/Saurabh-1785/chainlens/backend/internal/store"
 )
@@ -38,9 +40,30 @@ func run() error {
 	}
 	defer db.Close()
 
+	gno, err := chain.DialGno(cfg.GnoRPC, cfg.GnoIndexer, cfg.RPCTimeout)
+	if err != nil {
+		return fmt.Errorf("invalid Gno RPC configuration")
+	}
+	defer gno.Close()
+	ethereum, err := chain.DialEVM(ctx, cfg.EthereumRPC, "ETH")
+	if err != nil {
+		return fmt.Errorf("invalid Ethereum RPC configuration")
+	}
+	defer ethereum.Close()
+	polygon, err := chain.DialEVM(ctx, cfg.PolygonRPC, "POL")
+	if err != nil {
+		return fmt.Errorf("invalid Polygon RPC configuration")
+	}
+	defer polygon.Close()
+	networks := []chain.Network{
+		{ID: "gno", Name: "Gno.land", ChainID: cfg.GnoChainID, Currency: "GNOT", Testnet: cfg.GnoChainID != "gnoland-1", Adapter: gno},
+		{ID: "ethereum", Name: "Ethereum", ChainID: "1", Currency: "ETH", Adapter: ethereum},
+		{ID: "polygon", Name: "Polygon", ChainID: "137", Currency: "POL", Adapter: polygon},
+	}
+
 	server := &http.Server{
 		Addr:              cfg.Address,
-		Handler:           api.New(db),
+		Handler:           api.New(db, networks, cfg.RPCTimeout),
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      cfg.RPCTimeout + 5*time.Second,
 		IdleTimeout:       60 * time.Second,
