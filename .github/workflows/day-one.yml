@@ -1,0 +1,41 @@
+name: Build and test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - run: go test ./...
+      - run: go vet ./...
+      - run: CGO_ENABLED=0 go build ./backend/cmd/api
+      - run: docker compose --env-file .env.example config --quiet
+      - name: Test Gno realm
+        run: |
+          go install github.com/gnolang/gno/gnovm/cmd/gno@v1.8.1
+          GNO_SOURCE=$(go list -m -f '{{.Dir}}' github.com/gnolang/gno)
+          cd realms/chainlens
+          gno test -root-dir "$GNO_SOURCE" .
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
