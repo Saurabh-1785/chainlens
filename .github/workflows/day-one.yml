@@ -8,6 +8,25 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: chainlens
+          POSTGRES_USER: chainlens
+          POSTGRES_PASSWORD: chainlens
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chainlens -d chainlens"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: valkey/valkey:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v7.1.0
@@ -15,6 +34,9 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
       - run: go test ./...
+        env:
+          CHAINLENS_TEST_DATABASE: postgres://chainlens:chainlens@127.0.0.1:5432/chainlens?sslmode=disable
+          CHAINLENS_TEST_REDIS: redis://127.0.0.1:6379/0
       - run: go vet ./...
       - run: CGO_ENABLED=0 go build ./backend/cmd/api
       - run: docker compose --env-file .env.example config --quiet

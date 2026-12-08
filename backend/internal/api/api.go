@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Saurabh-1785/chainlens/backend/internal/chain"
+	"github.com/Saurabh-1785/chainlens/backend/internal/engine"
 	"github.com/Saurabh-1785/chainlens/backend/internal/store"
 )
 
@@ -21,7 +22,11 @@ type database interface {
 
 type lookup func(context.Context, chain.ChainAdapter, *http.Request) (payload any, identifier string, err error)
 
-func New(db database, networks []chain.Network, timeout time.Duration) http.Handler {
+func New(db database, networks []chain.Network, timeout time.Duration, extra ...*engine.Service) http.Handler {
+	var service *engine.Service
+	if len(extra) != 0 {
+		service = extra[0]
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
@@ -29,6 +34,10 @@ func New(db database, networks []chain.Network, timeout time.Duration) http.Hand
 
 		if err := db.Ping(ctx); err != nil {
 			writeError(w, http.StatusServiceUnavailable, "database unavailable")
+			return
+		}
+		if service != nil && service.Ping(ctx) != nil {
+			writeError(w, http.StatusServiceUnavailable, "redis unavailable")
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -101,6 +110,9 @@ func New(db database, networks []chain.Network, timeout time.Duration) http.Hand
 		transaction, err := adapter.GetTransaction(ctx, r.PathValue("hash"))
 		return transaction, transaction.Hash, err
 	})
+	if service != nil {
+		registerPortfolio(mux, service, timeout)
+	}
 	return mux
 }
 

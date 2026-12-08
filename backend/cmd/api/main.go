@@ -8,13 +8,16 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/Saurabh-1785/chainlens/backend/internal/api"
 	"github.com/Saurabh-1785/chainlens/backend/internal/chain"
 	"github.com/Saurabh-1785/chainlens/backend/internal/config"
+	"github.com/Saurabh-1785/chainlens/backend/internal/engine"
 	"github.com/Saurabh-1785/chainlens/backend/internal/store"
+	"github.com/redis/go-redis/v9"
 )
 
 func main() {
@@ -61,9 +64,31 @@ func run() error {
 		{ID: "polygon", Name: "Polygon", ChainID: "137", Currency: "POL", Adapter: polygon},
 	}
 
+	redisOptions, err := redis.ParseURL(cfg.RedisURL)
+	if err != nil {
+		return fmt.Errorf("invalid Redis URL")
+	}
+	redisOptions.ContextTimeoutEnabled = true
+	cache := redis.NewClient(redisOptions)
+	defer cache.Close()
+	service := engine.New(db, cache, networks, engine.Options{
+		GnoIndexer: cfg.GnoIndexer, EthereumIndexer: cfg.EthereumIndexer, PolygonIndexer: cfg.PolygonIndexer,
+		BlockscoutKey: cfg.BlockscoutKey, PriceURL: cfg.PriceURL, PriceKey: cfg.PriceKey,
+		Interval: cfg.IndexInterval, SnapshotInterval: cfg.SnapshotInterval, Timeout: cfg.RPCTimeout,
+	})
+	handler := api.New(db, networks, cfg.RPCTimeout, service)
+	var workers sync.WaitGroup
+	defer func() {
+		stop()
+		workers.Wait()
+	}()
+	workers.Go(func() { service.RunIndexer(ctx) })
+	workers.Go(func() { service.RunOutbox(ctx) })
+	workers.Go(func() { service.RunSecurity(ctx) })
+
 	server := &http.Server{
 		Addr:              cfg.Address,
-		Handler:           api.New(db, networks, cfg.RPCTimeout),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      cfg.RPCTimeout + 5*time.Second,
 		IdleTimeout:       60 * time.Second,

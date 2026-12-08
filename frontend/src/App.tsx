@@ -36,7 +36,7 @@ function formatBalance(balance: Balance) {
   return (fraction ? integer + '.' + fraction : integer) + ' ' + currency;
 }
 
-export function App() {
+export function Explorer() {
   const [networks, setNetworks] = useState<Network[]>([]);
   const [networkID, setNetworkID] = useState('');
   const [lookup, setLookup] = useState<Lookup>('height');
@@ -96,11 +96,7 @@ export function App() {
   const selectedLookup = lookups[lookup];
 
   return (
-    <main>
-      <header className="site-header">
-        <div className="brand"><span className="brand-mark" aria-hidden="true" />ChainLens</div>
-        <span className="header-label">Chain Explorer</span>
-      </header>
+    <section className="explorer">
       <section className="hero">
         <h1>Explore a chain</h1>
         <p>Look up a native balance, block, or transaction across Gno.land, Ethereum, and Polygon.</p>
@@ -168,6 +164,6 @@ export function App() {
           </section>
         )}
       </div>
-    </main>
+    </section>
   );
 }

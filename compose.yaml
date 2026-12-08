@@ -15,6 +15,19 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--appendfsync", "always", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     build:
       context: .
@@ -22,6 +35,14 @@ services:
     environment:
       API_ADDR: 0.0.0.0:8080
       DATABASE_URL: postgres://chainlens:chainlens@postgres:5432/chainlens?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      INDEX_INTERVAL: ${INDEX_INTERVAL:-5m}
+      SNAPSHOT_INTERVAL: ${SNAPSHOT_INTERVAL:-1h}
+      BLOCKSCOUT_API_KEY: ${BLOCKSCOUT_API_KEY:-}
+      ETHEREUM_INDEXER_URL: ${ETHEREUM_INDEXER_URL:-}
+      POLYGON_INDEXER_URL: ${POLYGON_INDEXER_URL:-}
+      COINGECKO_URL: ${COINGECKO_URL:-https://api.coingecko.com/api/v3}
+      COINGECKO_DEMO_API_KEY: ${COINGECKO_DEMO_API_KEY:-}
       RPC_TIMEOUT: ${RPC_TIMEOUT:-15s}
       GNO_RPC_URL: ${GNO_RPC_URL:-https://rpc.onyx.testnets.gno.land:443}
       GNO_CHAIN_ID: ${GNO_CHAIN_ID:-onyx-1}
@@ -38,6 +59,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   postgres-data:
+  redis-data:

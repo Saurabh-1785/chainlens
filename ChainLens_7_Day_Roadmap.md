@@ -74,18 +74,18 @@ Golang, PostgreSQL, Redis, GraphQL, Blockchain Indexing, Go Concurrency, React, 
 
 ### Implementation checklist
 
-- [ ] Implement wallet watchlists and multiple wallet support.
-- [ ] Build Gno transaction indexer using RPC or GraphQL.
-- [ ] Integrate EVM transaction history through supported indexer APIs.
-- [ ] Implement concurrent blockchain data fetching.
-- [ ] Build unified transaction and asset data models.
-- [ ] Implement native and supported token balance aggregation.
-- [ ] Integrate token price API for supported mainnet assets.
-- [ ] Calculate portfolio distribution and transaction fees.
-- [ ] Store periodic portfolio snapshots.
-- [ ] Implement Redis caching and cache invalidation.
-- [ ] Build dashboard sidebar, navigation and overview.
-- [ ] Implement portfolio charts and transaction history UI.
+- [x] Implement wallet watchlists and multiple wallet support.
+- [x] Build Gno transaction indexer using RPC or GraphQL.
+- [x] Integrate EVM transaction history through supported indexer APIs.
+- [x] Implement concurrent blockchain data fetching.
+- [x] Build unified transaction and asset data models.
+- [x] Implement native and supported token balance aggregation.
+- [x] Integrate token price API for supported mainnet assets.
+- [x] Calculate portfolio distribution and transaction fees.
+- [x] Store periodic portfolio snapshots.
+- [x] Implement Redis caching and cache invalidation.
+- [x] Build dashboard sidebar, navigation and overview.
+- [x] Implement portfolio charts and transaction history UI.
 
 ### Data processing pipeline
 
@@ -123,18 +123,18 @@ Golang, ABI Decoding, Gno Source Parsing, Static Analysis, Redis Streams, Event-
 
 ### Implementation checklist
 
-- [ ] Implement transaction decoding for supported Gno messages.
-- [ ] Implement Ethereum and Polygon ABI decoding.
-- [ ] Classify transfers, approvals and contract calls.
-- [ ] Detect failed transactions and extract available error information.
-- [ ] Build EVM token allowance discovery.
-- [ ] Detect unlimited and inactive token permissions.
-- [ ] Implement rule-based suspicious activity detection.
-- [ ] Fetch available Gno realm source code.
-- [ ] Implement basic contract source analysis.
-- [ ] Build Redis Streams event pipeline.
-- [ ] Implement incident creation and severity classification.
-- [ ] Create Transaction Intelligence and Security Center pages.
+- [x] Implement transaction decoding for supported Gno messages.
+- [x] Implement Ethereum and Polygon ABI decoding.
+- [x] Classify transfers, approvals and contract calls.
+- [x] Detect failed transactions and extract available error information.
+- [x] Build EVM token allowance discovery.
+- [x] Detect unlimited and inactive token permissions.
+- [x] Implement rule-based suspicious activity detection.
+- [x] Fetch available Gno realm source code.
+- [x] Implement basic contract source analysis.
+- [x] Build Redis Streams event pipeline.
+- [x] Implement incident creation and severity classification.
+- [x] Create Transaction Intelligence and Security Center pages.
 
 ### Event-driven architecture
 
@@ -396,13 +396,13 @@ Check off individual tasks in the daily sections as implementation progresses.
 | Phase | Completed | Total tasks |
 |---|---:|---:|
 | Day 1 — Foundation | 12 | 12 |
-| Day 2 — Portfolio | 0 | 12 |
-| Day 3 — Security | 0 | 12 |
+| Day 2 — Portfolio | 12 | 12 |
+| Day 3 — Security | 12 | 12 |
 | Day 4 — AI | 0 | 13 |
 | Day 5 — Gno & Automation | 0 | 14 |
 | Day 6 — Advanced Features | 0 | 13 |
 | Day 7 — Deployment | 0 | 15 |
-| **Total** | **12** | **91** |
+| **Total** | **36** | **91** |
 
 ## Complete technology stack by implementation day
 

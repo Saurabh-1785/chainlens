@@ -102,12 +102,9 @@ func (g *Gno) GetBlock(ctx context.Context, height uint64) (Block, error) {
 }
 
 func (g *Gno) GetTransaction(ctx context.Context, input string) (Transaction, error) {
-	hash, err := hex.DecodeString(strings.TrimPrefix(strings.ToLower(input), "0x"))
-	if err != nil || len(hash) != 32 {
-		hash, err = base64.StdEncoding.Strict().DecodeString(input)
-	}
-	if err != nil || len(hash) != 32 {
-		return Transaction{}, fmt.Errorf("%w: expected a 32-byte hexadecimal or base64 Gno transaction hash", ErrInvalidInput)
+	hash, err := GnoHash(input)
+	if err != nil {
+		return Transaction{}, err
 	}
 	if g.indexerURL != "" {
 		return g.indexedTransaction(ctx, hash)
@@ -124,6 +121,17 @@ func (g *Gno) GetTransaction(ctx context.Context, input string) (Transaction, er
 		return Transaction{}, fmt.Errorf("invalid Gno transaction result")
 	}
 	return gnoTransaction(hash, uint64(result.Height), uint64(result.TxResult.GasUsed), result.TxResult.Error == nil), nil
+}
+
+func GnoHash(input string) ([]byte, error) {
+	hash, err := hex.DecodeString(strings.TrimPrefix(strings.ToLower(input), "0x"))
+	if err != nil || len(hash) != 32 {
+		hash, err = base64.StdEncoding.Strict().DecodeString(input)
+	}
+	if err != nil || len(hash) != 32 {
+		return nil, fmt.Errorf("%w: expected a 32-byte hexadecimal or base64 Gno transaction hash", ErrInvalidInput)
+	}
+	return hash, nil
 }
 
 func (g *Gno) indexedTransaction(ctx context.Context, hash []byte) (Transaction, error) {
