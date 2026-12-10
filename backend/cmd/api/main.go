@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,11 +14,16 @@ import (
 	"time"
 
 	"github.com/Saurabh-1785/chainlens/backend/internal/api"
+	"github.com/Saurabh-1785/chainlens/backend/internal/automation"
 	"github.com/Saurabh-1785/chainlens/backend/internal/chain"
 	"github.com/Saurabh-1785/chainlens/backend/internal/config"
+	"github.com/Saurabh-1785/chainlens/backend/internal/copilot"
 	"github.com/Saurabh-1785/chainlens/backend/internal/engine"
+	pb "github.com/Saurabh-1785/chainlens/backend/internal/rpc/chainlensv1"
 	"github.com/Saurabh-1785/chainlens/backend/internal/store"
 	"github.com/redis/go-redis/v9"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -76,7 +82,43 @@ func run() error {
 		BlockscoutKey: cfg.BlockscoutKey, PriceURL: cfg.PriceURL, PriceKey: cfg.PriceKey,
 		Interval: cfg.IndexInterval, SnapshotInterval: cfg.SnapshotInterval, Timeout: cfg.RPCTimeout,
 	})
-	handler := api.New(db, networks, cfg.RPCTimeout, service)
+	connection, err := grpc.NewClient(cfg.AITarget, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("invalid Copilot endpoint")
+	}
+	defer connection.Close()
+	assistant := &copilot.Service{Client: pb.NewCopilotClient(connection), Store: db}
+	adapters := map[string]chain.ChainAdapter{}
+	for _, network := range networks {
+		adapters[network.ID] = network.Adapter
+	}
+	listener, err := net.Listen("tcp", cfg.ToolsAddr)
+	if err != nil {
+		return fmt.Errorf("cannot bind internal gRPC tools: %w", err)
+	}
+	defer listener.Close()
+	tools := grpc.NewServer(grpc.MaxRecvMsgSize(16384))
+	pb.RegisterBlockchainToolsServer(tools, &copilot.Tools{Engine: service, Networks: adapters})
+	defer tools.Stop()
+	go func() {
+		if err := tools.Serve(listener); err != nil && ctx.Err() == nil {
+			slog.Error("internal tools listener stopped")
+		}
+	}()
+	realm := automation.Realm{Gno: gno, ChainID: cfg.GnoChainID}
+	if cfg.GnoChainID == "onyx-1" {
+		realm.Path = automation.OnyxRealm
+	}
+	var keeper *automation.Keeper
+	keeperAddress := ""
+	if cfg.KeeperHome != "" || cfg.KeeperName != "" || cfg.KeeperPassword != "" {
+		keeper, err = automation.NewKeeper(realm, cache, cfg.KeeperHome, cfg.KeeperName, cfg.KeeperPassword)
+		if err != nil {
+			return err
+		}
+		keeperAddress = keeper.Address()
+	}
+	handler := api.WithWorkflows(api.New(db, networks, cfg.RPCTimeout, service), assistant, realm, keeperAddress)
 	var workers sync.WaitGroup
 	defer func() {
 		stop()
@@ -85,12 +127,17 @@ func run() error {
 	workers.Go(func() { service.RunIndexer(ctx) })
 	workers.Go(func() { service.RunOutbox(ctx) })
 	workers.Go(func() { service.RunSecurity(ctx) })
+	workers.Go(func() { assistant.RunInvestigations(ctx) })
+	if keeper != nil {
+		workers.Go(func() { keeper.Schedule(ctx) })
+		workers.Go(func() { keeper.Work(ctx) })
+	}
 
 	server := &http.Server{
 		Addr:              cfg.Address,
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
-		WriteTimeout:      cfg.RPCTimeout + 5*time.Second,
+		WriteTimeout:      max(45*time.Second, cfg.RPCTimeout+5*time.Second),
 		IdleTimeout:       60 * time.Second,
 	}
 	done := make(chan error, 1)

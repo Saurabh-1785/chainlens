@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_DB: chainlens
       POSTGRES_USER: chainlens
@@ -28,12 +28,32 @@ services:
       timeout: 3s
       retries: 10
 
+  ai:
+    build: ./ai
+    environment:
+      DATABASE_URL: postgres://chainlens:chainlens@postgres:5432/chainlens?sslmode=disable
+      AI_GRPC_ADDR: 0.0.0.0:9091
+      GO_TOOLS_TARGET: api:9092
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build:
       context: .
       dockerfile: backend/Dockerfile
     environment:
       API_ADDR: 0.0.0.0:8080
+      AI_GRPC_TARGET: ai:9091
+      GO_TOOLS_ADDR: 0.0.0.0:9092
       DATABASE_URL: postgres://chainlens:chainlens@postgres:5432/chainlens?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       INDEX_INTERVAL: ${INDEX_INTERVAL:-5m}

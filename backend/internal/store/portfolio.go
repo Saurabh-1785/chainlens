@@ -260,6 +260,13 @@ func (s *Store) SaveIncidents(ctx context.Context, walletID, revision int64, inc
 			walletID, i.Rule, i.Subject, i.Severity, i.Detail, i.LastSeen); err != nil {
 			return err
 		}
+		if i.Rule == "failed_execution" || i.Severity == "high" {
+			if _, err := tx.Exec(ctx, `INSERT INTO ai_investigations (wallet_id,rule,subject,network,incident)
+				SELECT id,$2,$3,network,$4 FROM wallets WHERE id=$1 ON CONFLICT DO NOTHING`,
+				walletID, i.Rule, i.Subject, i); err != nil {
+				return err
+			}
+		}
 	}
 	return tx.Commit(ctx)
 }

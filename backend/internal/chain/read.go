@@ -6,6 +6,7 @@ import (
 
 	"github.com/ethereum/go-ethereum/ethclient"
 	"github.com/gnolang/gno/tm2/pkg/amino"
+	tmclient "github.com/gnolang/gno/tm2/pkg/bft/rpc/client"
 	"github.com/gnolang/gno/tm2/pkg/std"
 )
 
@@ -31,3 +32,5 @@ func (g *Gno) Query(ctx context.Context, path string, data []byte) ([]byte, erro
 	}
 	return result.Response.Data, nil
 }
+
+func (g *Gno) RPC() *tmclient.RPCClient { return g.rpc }
