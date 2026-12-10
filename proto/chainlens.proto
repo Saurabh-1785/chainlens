@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package chainlens.v1;
+option go_package = "github.com/Saurabh-1785/chainlens/backend/internal/rpc/chainlensv1;chainlensv1";
+
+service Copilot {
+  rpc Ask(AskRequest) returns (AskResponse);
+}
+
+service BlockchainTools {
+  rpc Read(ToolRequest) returns (ToolResponse);
+}
+
+message AskRequest {
+  string role = 1;
+  string question = 2;
+  string chain = 3;
+  string transaction_hash = 4;
+  bytes incident_json = 5;
+}
+
+message Evidence {
+  string id = 1;
+  string title = 2;
+  string url = 3;
+  string excerpt = 4;
+}
+
+message Proposal {
+  string recipient = 1;
+  string amount_ugnot = 2;
+  string max_ugnot = 3;
+  string total_ugnot = 4;
+  string interval_seconds = 5;
+  string expires_at = 6;
+}
+
+message AskResponse {
+  string answer = 1;
+  repeated Evidence evidence = 2;
+  Proposal proposal = 3;
+  string mode = 4;
+}
+
+message ToolRequest {
+  string name = 1;
+  map<string, string> arguments = 2;
+}
+
+message ToolResponse {
+  bytes payload_json = 1;
+  string title = 2;
+  string url = 3;
+}
