@@ -176,19 +176,19 @@ Python, FastAPI, Gemini API, Gemini Embeddings, pgvector, RAG, Agentic AI, MCP, 
 
 ### Implementation checklist
 
-- [ ] Initialize Python AI microservice.
-- [ ] Define Protocol Buffer schemas.
-- [ ] Establish gRPC communication between Go and Python.
-- [ ] Integrate Gemini API with structured outputs.
-- [ ] Collect official Gno and supported protocol documentation.
-- [ ] Implement document chunking and embedding generation.
-- [ ] Store embeddings in PostgreSQL using pgvector.
-- [ ] Implement semantic retrieval and RAG pipeline.
-- [ ] Create shared blockchain tool registry.
-- [ ] Expose selected read-only blockchain tools through MCP.
-- [ ] Implement four specialized AI agent roles.
-- [ ] Build AI Copilot interface.
-- [ ] Connect incident detection with automated AI investigation.
+- [x] Initialize Python AI microservice.
+- [x] Define Protocol Buffer schemas.
+- [x] Establish gRPC communication between Go and Python.
+- [x] Integrate Gemini API with structured outputs.
+- [x] Collect official Gno and supported protocol documentation.
+- [x] Implement document chunking and embedding generation.
+- [x] Store embeddings in PostgreSQL using pgvector.
+- [x] Implement semantic retrieval and RAG pipeline.
+- [x] Create shared blockchain tool registry.
+- [x] Expose selected read-only blockchain tools through MCP.
+- [x] Implement four specialized AI agent roles.
+- [x] Build AI Copilot interface.
+- [x] Connect incident detection with automated AI investigation.
 
 ### AI agent roles
 
@@ -234,20 +234,20 @@ Gno, GnoVM, Stateful Realms, Pure Packages, gnoclient, Wallet Integration, Golan
 
 ### Implementation checklist
 
-- [ ] Implement Gno Policy Registry Realm.
-- [ ] Implement Gno Execution Vault Realm.
-- [ ] Implement execution audit records.
-- [ ] Create reusable Gno automation SDK package.
-- [ ] Implement authorized recipients and spending limits.
-- [ ] Implement policy expiry, pause and cancellation.
-- [ ] Implement replay protection and execution frequency checks.
-- [ ] Implement vault deposits and authorized withdrawals.
-- [ ] Create Go keeper and scheduled job engine.
-- [ ] Connect AI-generated policies with validation logic.
-- [ ] Integrate wallet signing for policy authorization.
-- [ ] Build visual Automation Studio interface.
-- [ ] Deploy production-candidate realms on Gno testnet.
-- [ ] Test authorized and unauthorized executions.
+- [x] Implement Gno Policy Registry Realm.
+- [x] Implement Gno Execution Vault Realm.
+- [x] Implement execution audit records.
+- [x] Create reusable Gno automation SDK package.
+- [x] Implement authorized recipients and spending limits.
+- [x] Implement policy expiry, pause and cancellation.
+- [x] Implement replay protection and execution frequency checks.
+- [x] Implement vault deposits and authorized withdrawals.
+- [x] Create Go keeper and scheduled job engine.
+- [x] Connect AI-generated policies with validation logic.
+- [x] Integrate wallet signing for policy authorization.
+- [x] Build visual Automation Studio interface.
+- [x] Deploy production-candidate realms on Gno testnet.
+- [x] Test authorized and unauthorized executions.
 
 ### Smart contract components
 
@@ -398,11 +398,11 @@ Check off individual tasks in the daily sections as implementation progresses.
 | Day 1 — Foundation | 12 | 12 |
 | Day 2 — Portfolio | 12 | 12 |
 | Day 3 — Security | 12 | 12 |
-| Day 4 — AI | 0 | 13 |
-| Day 5 — Gno & Automation | 0 | 14 |
+| Day 4 — AI | 13 | 13 |
+| Day 5 — Gno & Automation | 14 | 14 |
 | Day 6 — Advanced Features | 0 | 13 |
 | Day 7 — Deployment | 0 | 15 |
-| **Total** | **36** | **91** |
+| **Total** | **63** | **91** |
 
 ## Complete technology stack by implementation day
 

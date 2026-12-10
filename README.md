@@ -4,7 +4,7 @@ ChainLens tracks watched wallets on Gno.land Onyx, Ethereum mainnet, and Polygon
 
 ## Run locally
 
-Start PostgreSQL, Valkey, and the API with Docker Compose. The API is available at `http://127.0.0.1:8080` after it applies the embedded database migrations.
+Start PostgreSQL with pgvector, Valkey, the Go API, and the Python Copilot with Docker Compose. The API is available at `http://127.0.0.1:8080` after it applies the embedded database migrations.
 
 ```sh
 cp .env.example .env
@@ -71,6 +71,48 @@ curl -fsS http://127.0.0.1:8080/api/v1/graphql \
   --data '{"query":"{ portfolio { total_usd complete assets { symbol amount value_usd } } }"}'
 ```
 
+## AI Copilot
+
+Set `GEMINI_API_KEY` in the local `.env` before starting Compose to enable Gemini answers and embeddings. `GEMINI_MODEL` and `GEMINI_EMBEDDING_MODEL` select the models. With no key, Copilot returns live evidence and keyword-matched protocol notes in evidence-only mode. The source catalog contains summaries linked to official Gno, Ethereum, ERC-20, Polygon, and CoinGecko documentation. [Gemini model documentation](https://aistudio.google.com/docs/models/gemini-3.8-flash)
+
+Copilot supports Investigator, Security, Portfolio, and Automation roles. The Go API queues one investigation per failed-execution or high-severity incident. The Copilot page shows its status, answer, and evidence. Automation drafts enter the Studio for review and require a wallet signature for any on-chain action.
+
+When running the Go API locally, start the Python service with its locked dependencies. Set `DATABASE_URL` to the same database as the Go API and keep pgvector available. The defaults connect Python gRPC on port 9091 and the Go tool service on port 9092.
+
+```sh
+cd ai
+uv run --locked --no-dev uvicorn chainlens_ai.main:app --host 127.0.0.1 --port 8000
+```
+
+Start the read-only MCP server over stdio from `ai/` with the Go service running:
+
+```sh
+uv run --locked --no-dev python -m chainlens_ai.mcp_server
+```
+
+## Automation Studio
+
+Select Onyx (`onyx-1`) in Adena and connect the wallet. Enter the recipient, keeper, payment amount, per-execution limit, lifetime limit, interval, and expiry. Authorize the policy in Adena, then deposit test GNOT into that policy's vault. The minimum interval is 60 seconds. The owner can pause or cancel a policy and withdraw its remaining balance. The designated keeper can execute due payments. The realm holds recipient, budget, cadence, and replay checks, and records each completed payment. [Adena signing documentation](https://docs.adena.app/integrations/transactions/sign-and-send-a-transaction)
+
+To enable the automatic Go keeper, run the API with `AUTOMATION_KEEPER_HOME` pointing to a dedicated Onyx `gnokey` keybase, `AUTOMATION_KEEPER_NAME` set to its account name, and `AUTOMATION_KEEPER_PASSWORD_FILE` set to a local protected file. Use that keeper address when authorizing a policy. Its own test GNOT pays execution fees. The scheduler scans public policies and queues due nonces in Redis Streams. The realm enforces each nonce across retries.
+
+| Onyx deployment | Block | Transaction |
+| --- | --- | --- |
+| Automation SDK | 1751282 | `wdtpNT08bLN9eDGQwkz/4Bmij3z3ovYElYC8vBmfMyg=` |
+| Automation vault | 1751315 | `xKZQykOcjjm+pZ3v1Nrfkn7ZC3YyUP5btoFLzcqnLAA=` |
+| First keeper payment | 1751444 | Policy 1, nonce 1 |
+
+[Open the Onyx automation realm](https://onyx.testnets.gno.land/r/g1pjgrt39grq2qf7nflwr7eht5d7kwa64x66pctv/automation)
+
+| Method and endpoint | Result |
+| --- | --- |
+| `POST /api/v1/copilot` | Role-based response, source evidence, and optional draft |
+| `GET /api/v1/copilot/investigations` | Persistent incident investigations |
+| `GET /api/v1/automation/config` | Onyx realm and configured keeper |
+| `POST /api/v1/automation/validate` | Validate a payment and prepare wallet call arguments |
+| `GET /api/v1/automation/policies?after={id}` | Paginated on-chain policies |
+| `GET /api/v1/automation/policies/{id}/audit?after={offset}` | Paginated on-chain executions |
+
 ## Day 1 realm
 
 The initial read-only realm publishes the ChainLens release version on Onyx (`onyx-1`). The package lives in [realms/chainlens](realms/chainlens). Deployment transaction `qM2kUaOMFz0Y6fw6GkPIy3zgasJw3kx0Ug8Hw0YMq18=`, block `1670963`. [Open the Onyx realm](https://onyx.testnets.gno.land/r/g1pjgrt39grq2qf7nflwr7eht5d7kwa64x66pctv/chainlens)
@@ -90,4 +132,4 @@ npm --prefix frontend run build
 docker compose --env-file .env.example config --quiet
 ```
 
-With the Gno CLI installed, run `gno test .` from `realms/chainlens`. GitHub Actions runs the Go, React, Compose, and Gno checks on pushes and pull requests. To run the PostgreSQL and Redis pipeline integration test locally, point `CHAINLENS_TEST_DATABASE` and `CHAINLENS_TEST_REDIS` at dedicated test instances before running `go test ./...`.
+With the Gno CLI installed, run `gno -C realms test ./chainlens ./automation_sdk ./automation`. GitHub Actions runs the Go, Python, React, Compose, and Gno checks on pushes and pull requests. Set `CHAINLENS_VECTOR_TEST_DSN` to a disposable pgvector database for the Python vector integration test. To run the PostgreSQL and Redis pipeline integration test locally, point `CHAINLENS_TEST_DATABASE` and `CHAINLENS_TEST_REDIS` at dedicated test instances before running `go test ./...`.

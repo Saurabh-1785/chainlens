@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17-alpine
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_DB: chainlens
           POSTGRES_USER: chainlens
@@ -44,8 +44,14 @@ jobs:
         run: |
           go install github.com/gnolang/gno/gnovm/cmd/gno@v1.8.1
           GNO_SOURCE=$(go list -m -f '{{.Dir}}' github.com/gnolang/gno)
-          cd realms/chainlens
-          gno test -root-dir "$GNO_SOURCE" .
+          gno -C realms test -root-dir "$GNO_SOURCE" ./chainlens ./automation_sdk ./automation
+      - name: Test Python Copilot
+        working-directory: ai
+        env:
+          CHAINLENS_VECTOR_TEST_DSN: postgres://chainlens:chainlens@127.0.0.1:5432/chainlens?sslmode=disable
+        run: |
+          curl -LsSf https://astral.sh/uv/0.13.0/install.sh | sh
+          "$HOME/.local/bin/uv" run --locked --no-dev python -m unittest discover -s tests -v
 
   frontend:
     runs-on: ubuntu-latest
