@@ -124,3 +124,11 @@ progress { width: 44px; height: .45rem; accent-color: var(--accent); }
   .page-heading { align-items: flex-start; }
   .workspace { padding-top: 14px; }
 }
+
+.workspace textarea { width: 100%; resize: vertical; padding: 10px 12px; border: 1px solid #4d5c59; border-radius: 8px; color: inherit; background: #111a19; font: inherit; }
+.workflow-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 12px; }
+.workflow-actions label { flex: 1 1 190px; max-width: 360px; }
+.answer-text, .evidence p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.evidence { padding-left: 20px; }
+.evidence li { padding: 8px 0; }
+.evidence a, .workspace a:not(.ui-button) { color: var(--accent); }

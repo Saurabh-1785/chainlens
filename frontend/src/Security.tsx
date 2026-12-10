@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from './ui/button';
 import { date, message, network, networks, request, short, units, useResource, words } from './data';
@@ -31,6 +31,18 @@ export function TransactionsPage() {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    function openLinkedTransaction() {
+      const [, networkID, txHash] = window.location.hash.slice(1).split('/');
+      if (networkID && txHash && networkID in networks && /^[0-9a-fx]+$/i.test(txHash)) {
+        void inspect(networkID, txHash);
+      }
+    }
+    openLinkedTransaction();
+    window.addEventListener('hashchange', openLinkedTransaction);
+    return () => window.removeEventListener('hashchange', openLinkedTransaction);
+  }, []);
 
   return <>
     <header className="page-heading">
